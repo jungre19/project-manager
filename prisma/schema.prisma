@@ -1,0 +1,122 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// 项目模型
+model Project {
+  id          String   @id @default(cuid())
+  name        String
+  description String?
+  status      String   @default("planning") // planning, active, completed, cancelled
+  priority    String   @default("medium")  // low, medium, high, urgent
+  startDate   DateTime?
+  endDate     DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // 关联需求
+  requirements Requirement[]
+  // 关联排期
+  schedules    Schedule[]
+  // 关联成员
+  members      ProjectMember[]
+
+  @@map("projects")
+}
+
+// 需求模型
+model Requirement {
+  id          String   @id @default(cuid())
+  title       String
+  description String?
+  status      String   @default("pending") // pending, in_progress, completed, rejected
+  priority    String   @default("medium")  // low, medium, high, urgent
+  type        String   @default("feature") // feature, bug, improvement, task
+  projectId   String
+  createdById String?
+  assignedId  String?
+  storyPoints Int?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // 关联关系
+  project     Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  createdBy   User?   @relation("CreatedBy", fields: [createdById], references: [id])
+  assignedTo  User?   @relation(fields: [assignedId], references: [id])
+
+  @@map("requirements")
+}
+
+// 排期模型
+model Schedule {
+  id          String   @id @default(cuid())
+  title       String
+  description String?
+  type        String   @default("task") // task, milestone, meeting, review
+  status      String   @default("planned") // planned, in_progress, completed, cancelled
+  priority    String   @default("medium")  // low, medium, high, urgent
+  startDate   DateTime
+  endDate     DateTime
+  projectId   String
+  createdById String?
+  assignedId  String?
+  progress    Int      @default(0) // 0-100
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // 关联关系
+  project     Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  createdBy   User?   @relation("CreatedBy", fields: [createdById], references: [id])
+  assignedTo  User?   @relation(fields: [assignedId], references: [id])
+
+  @@map("schedules")
+}
+
+// 用户模型
+model User {
+  id        String   @id @default(cuid())
+  name      String
+  email     String   @unique
+  avatar    String?  // 头像URL
+  phone     String?  // 电话号码
+  department String? // 部门
+  position  String?  // 职位
+  bio       String?  // 个人简介
+  role      String   @default("member") // admin, manager, member
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // 关联关系
+  projectMemberships ProjectMember[]
+  createdByRequirements Requirement[] @relation("CreatedBy")
+  assignedToRequirements Requirement[]
+  createdBySchedules Schedule[] @relation("CreatedBy")
+  assignedToSchedules Schedule[]
+
+  @@map("users")
+}
+
+// 项目成员关联表
+model ProjectMember {
+  id        String   @id @default(cuid())
+  projectId String
+  userId    String
+  role      String   @default("member") // owner, manager, member
+  joinedAt  DateTime @default(now())
+
+  // 关联关系
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, userId])
+  @@map("project_members")
+}
