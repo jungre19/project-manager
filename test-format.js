@@ -5,3 +5,9 @@ const testFunction = () => {
     foo: 'bar',
   };
 };
+
+// Test another function with bad formatting
+const anotherFunction = () => {
+  console.log('hello world');
+  return 'test';
+};
